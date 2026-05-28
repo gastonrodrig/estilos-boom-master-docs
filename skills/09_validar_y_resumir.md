@@ -89,7 +89,9 @@ Agregar el bloque final:
 
 ## 4. Anexar entrada en `sesiones/INDEX.md`
 
-> Los índices ya se actualizaron en el sub-paso 0 (bloqueante). Acá solo se anota la entrada en el historial local.
+> ⚠️ Este archivo **sí se sube a git** (las carpetas individuales de cada sesión no). Por eso la entrada del INDEX tiene que ser **autocontenida**: alguien que clona el repo en otra máquina solo va a tener acceso al INDEX, no al RESUMEN de cada sesión.
+>
+> La entrada debe contar **qué se hizo, qué archivos del proyecto se tocaron y qué quedó pendiente**, sin depender de leer el `RESUMEN.md` local.
 
 Usar la plantilla del archivo:
 

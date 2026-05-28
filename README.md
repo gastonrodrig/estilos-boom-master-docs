@@ -57,29 +57,39 @@ eb-master-docs/
 │   ├─ 08_levantar_local.md               ← prueba end-to-end
 │   └─ 09_validar_y_resumir.md            ← checklist + entrada en historial
 │
-└─ sesiones/                          🚫 NO se sube a git (.gitignore)
-    ├─ INDEX.md                       ← bitácora general local (una entrada por sesión cerrada)
-    └─ <YYYY-MM-DD>-<tipo>-<slug>/    ← carpeta por sesión (APP_MANIFEST, FLOWS, DISEÑO, RESUMEN, img/)
+└─ sesiones/
+    ├─ INDEX.md                       ✅ SE SUBE — bitácora resumida del proyecto
+    ├─ .gitkeep                       ✅ SE SUBE — asegura que la carpeta exista
+    └─ <YYYY-MM-DD>-<tipo>-<slug>/    🚫 NO se sube — carpeta local de cada sesión
+        (APP_MANIFEST, FLOWS, DISEÑO, RESUMEN, img/)
 ```
 
 > `ENDPOINTS.md` y `DATA_MODEL.md` son la **fuente de verdad consultada en el paso 02** antes de decidir si se crea o se reutiliza algo. El **paso 09** los mantiene al día.
 
 ---
 
-## 🧠 `sesiones/` es memoria local entre conversaciones
+## 🧠 `sesiones/` — bitácora compartida + memoria local
 
-La carpeta `sesiones/` **no se versiona** (está en `.gitignore`). Existe solo en la máquina de Gastón.
+La carpeta `sesiones/` tiene **dos niveles**:
 
-**Para qué sirve**:
-- Cuando se corta la cuota o termina la conversación con la IA, Gastón **abre una conversación nueva** y dice *"lee el master-docs"*.
-- La IA carga la **referencia** (igual en todas las máquinas: convenciones, endpoints, schemas, skills) **+ el historial local** de `sesiones/` con todo lo que Gastón ya hizo y dejó a medias.
-- Así se retoma exactamente donde se quedó, sin contarle todo de cero.
+### ✅ Lo que SÍ se versiona (compartido en git)
+- **`sesiones/INDEX.md`** — bitácora resumida con una entrada por sesión cerrada.
+  Sirve para que cuando Gastón clona el repo en otra máquina o arranca una conversación nueva, la IA pueda leer "qué se hizo antes" sin perder continuidad.
+- **`sesiones/.gitkeep`** — solo para asegurar que la carpeta exista al clonar.
 
-**Qué se sube a git** (compartido):
-- `README.md`, `docs/`, `referencia/`, `skills/`, `.gitignore`.
+### 🚫 Lo que NO se versiona (local en la máquina de Gastón)
+- **`sesiones/<YYYY-MM-DD>-<tipo>-<slug>/`** — carpeta de cada sesión con:
+  - `APP_MANIFEST.md`, `FLOWS.md`, `DISEÑO.md`, `RESUMEN.md`
+  - `img/` con capturas de Figma o anotaciones (pueden ser privadas / pesadas).
 
-**Qué queda local** (privado / personal):
-- Todo `sesiones/` (INDEX general + carpetas de cada sesión + imágenes de Figma/anotaciones).
+### ¿Por qué este corte?
+- El **INDEX** es una línea por sesión: liviano, útil de leer al arrancar, no contiene datos sensibles.
+- Las **carpetas individuales** pueden tener imágenes pesadas, mockups privados de Figma, capturas con datos reales, etc. — mejor que queden locales.
+
+### Flujo cuando se corta la cuota o se cambia de máquina
+1. Gastón abre conversación nueva → dice *"lee el master-docs"*.
+2. La IA carga la **referencia** (compartida) + el **`INDEX.md`** (compartido) → ya sabe qué se hizo.
+3. Si necesita más detalle de una sesión específica y la carpeta **existe en esa máquina**, la lee. Si no existe (otra máquina), se basa en el INDEX y en el código real.
 
 ---
 

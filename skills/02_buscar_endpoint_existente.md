@@ -46,13 +46,15 @@ grep -rn "<modulo>Api" eb-front/src/hooks/
 
 ## Decisión a tomar (escribir en `RESUMEN.md`)
 
-| Resultado | Qué hacer |
-|---|---|
-| **a) Existe y sirve tal cual** | Saltar al paso 05 (modelar frontend). |
-| **b) Existe pero hay que extender** (nuevo campo, validación, rol, endpoint nuevo del mismo módulo) | Ir al paso 03 **modificando** lo existente, no duplicar. |
-| **c) No existe** | Ir al paso 03 a crearlo desde cero. |
+| Resultado | Qué hacer | Próximo paso |
+|---|---|---|
+| **a) Existe y sirve tal cual** | Usar el endpoint como está. | **Saltar 03 y 04** → ir directo al **05** (modelar frontend). |
+| **b) Existe pero hay que extender** (nuevo campo, validación, rol, endpoint adicional del mismo módulo) | Ir al **03** y **modificar** lo existente, no duplicar. Después **04** (probar). | 03 → 04 → 05 |
+| **c) No existe** | Ir al **03** a crearlo desde cero. Después **04**. | 03 → 04 → 05 |
 
-Si la tarea es `change` o `fix` (paso 01): **casi siempre cae en (a) o (b)**. Si caés en (c), reconfirmar con Gastón.
+> 🟢 Regla: si **toda** la decisión es "usar existente" (endpoint Y schema), los pasos 03 y 04 se marcan `no aplica` en el resumen y se salta directo al 05.
+>
+> Si la tarea es `change` o `fix` (paso 01): **casi siempre cae en (a) o (b)**. Si caés en (c), reconfirmar con Gastón.
 
 ---
 
@@ -94,19 +96,75 @@ Si la respuesta a (1) o (2) es sí → preferir **agregar campo / sub-doc** ante
 
 ### Cerrar el paso en el chat
 
+El mensaje tiene que ser **explícito**: qué se buscó, qué se encontró, qué se va a hacer y cuál es el próximo paso. Nada de "Ninguno" suelto sin contexto.
+
+**Plantilla:**
+
 ```
 ✅ Paso 02 completado.
 
-🔎 Endpoints:
-   - Decisión: <usar | extender | crear>
-   - Relevantes: <verbo> <ruta> (archivo:línea)
+🔎 Búsqueda realizada:
+   - referencia/ENDPOINTS.md  → <qué se buscó>
+   - referencia/DATA_MODEL.md → <qué se buscó>
+   - grep en eb-back/src/modules (si hizo falta)
 
-🗄️  Schemas:
-   - Decisión: <usar | extender | crear>
-   - Relevantes: <Schema> (archivo)
+📡 Endpoints
+   - Necesario:   <verbo> <ruta>  (ej. POST /wishlist)
+   - Encontrado:  <fila de ENDPOINTS.md | "no existe nada parecido en el proyecto">
+   - Decisión:    usar existente | extender existente | crear nuevo
+   - Razón:       <una línea>
 
-Decime GO para avanzar al paso <03 | 05>.
+🗄️  Schemas
+   - Necesario:   <Entidad> con campos <…>
+   - Encontrado:  <Schema de DATA_MODEL.md | "no existe ninguna colección que sirva">
+   - Decisión:    usar existente | agregar campo | crear nuevo
+   - Razón:       <una línea>
+
+🛣️  Plan resultante (elegir UNA):
+   → Todo existente. Salto 03 y 04, voy directo al paso 05 (modelar frontend).
+   → Necesito tocar backend. Voy al paso 03 (crear/extender), después 04, después 05.
+   → Solo schema o solo endpoint requiere cambios. Voy al paso 03 a tocar lo mínimo.
+
+Decime GO para avanzar.
 ```
+
+**Ejemplos concretos:**
+
+> **Caso "todo existe"** — la funcionalidad reutiliza endpoint y schema:
+> ```
+> 📡 Endpoints
+>    - Necesario:   GET /products
+>    - Encontrado:  GET /products (modules/product/controllers/product.controller.ts) — 🔓 Public, paginado.
+>    - Decisión:    usar existente
+>    - Razón:       Devuelve el shape que necesita la nueva vista.
+>
+> 🗄️  Schemas
+>    - Necesario:   Product con name, price, images
+>    - Encontrado:  Product (modules/product/schemas/product.schema.ts) ya cubre esos campos.
+>    - Decisión:    usar existente
+>    - Razón:       100% de lo que pide el manifest.
+>
+> 🛣️  Plan resultante:
+>    → Todo existente. Salto 03 y 04, voy directo al paso 05 (modelar frontend).
+> ```
+
+> **Caso "no existe nada"** — recurso nuevo:
+> ```
+> 📡 Endpoints
+>    - Necesario:   POST /wishlist, GET /wishlist, DELETE /wishlist/:id
+>    - Encontrado:  no existe nada parecido en el proyecto.
+>    - Decisión:    crear nuevo (módulo wishlist)
+>    - Razón:       Recurso nuevo, no encaja en ningún módulo existente.
+>
+> 🗄️  Schemas
+>    - Necesario:   Wishlist con id_user, items[]
+>    - Encontrado:  no existe ninguna colección que sirva.
+>    - Decisión:    crear nuevo schema Wishlist
+>    - Razón:       Entidad nueva.
+>
+> 🛣️  Plan resultante:
+>    → Necesito tocar backend. Voy al paso 03 (crear módulo wishlist), después 04, después 05.
+> ```
 
 ---
 

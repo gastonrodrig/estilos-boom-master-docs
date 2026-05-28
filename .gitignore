@@ -6,11 +6,18 @@
 
 
 # ── Sesiones ────────────────────────────────────────────────
-# Las sesiones son historial LOCAL de trabajo: cuando Gastón se queda
-# sin cuota o cierra la conversación, abre otra y dice "lee el master-docs".
-# La IA lee este historial local y sigue donde quedó.
-# Nada de esto se publica.
-sesiones/
+# Las carpetas individuales de cada sesión son LOCALES:
+#   APP_MANIFEST, FLOWS, DISEÑO, RESUMEN, img/ con capturas de Figma, etc.
+# Esas no se suben (pueden incluir capturas privadas, datos sensibles
+# o trabajo en curso a medio cocinar).
+#
+# El INDEX.md sí se sube: es la bitácora resumida del proyecto y
+# garantiza continuidad cuando Gastón clona el repo en otra máquina o
+# arranca una conversación nueva tras quedarse sin cuota.
+
+sesiones/*
+!sesiones/INDEX.md
+!sesiones/.gitkeep
 
 
 # ── Sistema operativo ──────────────────────────────────────
