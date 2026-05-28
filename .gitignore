@@ -1,0 +1,31 @@
+# ─────────────────────────────────────────────────────────────
+# eb-master-docs/.gitignore
+# Lo que NO se sube al repo. El resto (referencia/, skills/, docs/,
+# README.md) sí se versiona porque es contexto compartido del proyecto.
+# ─────────────────────────────────────────────────────────────
+
+
+# ── Sesiones ────────────────────────────────────────────────
+# Las sesiones son historial LOCAL de trabajo: cuando Gastón se queda
+# sin cuota o cierra la conversación, abre otra y dice "lee el master-docs".
+# La IA lee este historial local y sigue donde quedó.
+# Nada de esto se publica.
+sesiones/
+
+
+# ── Sistema operativo ──────────────────────────────────────
+.DS_Store
+Thumbs.db
+
+
+# ── Editores ───────────────────────────────────────────────
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+
+# ── Logs / temporales ──────────────────────────────────────
+*.log
+.tmp/
