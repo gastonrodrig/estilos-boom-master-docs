@@ -82,6 +82,13 @@ Para inventar los payloads del happy path la IA mira:
 2. El **schema** correspondiente en `DATA_MODEL.md` (campos requeridos, defaults, enums).
 3. El propio **`APP_MANIFEST.md`** de la sesión (ejemplos concretos del dominio).
 
+#### Regla de datos de prueba
+
+> **Siempre generar datos vía POST antes de probar GET / PATCH / DELETE.**
+> Si la DB está vacía, un `GET` que devuelve `[]` no prueba nada útil.
+> La IA **siempre** inserta al menos 2-3 registros realistas (usando valores del dominio, no "test" ni "foo") antes de ejecutar el resto de la matriz.
+> En el cierre del paso, mostrar el payload enviado y la respuesta recibida para cada caso — no solo el status code.
+
 ### 5. Validar contra el `FLOWS.md`
 
 Confirmar que la respuesta real coincide con lo que el `FLOWS.md` decía. Si difiere → **actualizar `FLOWS.md`** antes del paso 05.
@@ -105,63 +112,42 @@ Confirmar que la respuesta real coincide con lo que el `FLOWS.md` decía. Si dif
 
 ### Cerrar el paso en el chat
 
-> ⚠️ **Reglas de formato del mensaje** — pensar el cierre como **tres bloques separados con línea en blanco entre ellos**. Cada bullet de "Endpoints probados" termina en el `→ status` y nada más; cualquier observación va en el bloque correspondiente debajo, no metida dentro del bullet del status. Si hay observaciones por endpoint (ej. error explicado), van en una línea aparte indentada debajo del bullet de ese endpoint, **nunca pegadas en la misma línea**.
+Los resultados se muestran en **dos tablas separadas**: éxitos y fallas. Cada tabla tiene columnas `Endpoint | Payload enviado | HTTP | Respuesta`. Esto hace inmediatamente visible qué funcionó y qué no, sin mezclar casos.
+
+> **Regla de payload:** mostrar el payload concreto enviado en **todos** los casos que tengan body, incluyendo los de error. No alcanza con "tipo incorrecto" — hay que poner el valor real (ej. `order_amount:"no-numero"`). Sin body → `—`.
+
+> **Regla de curl:** usar `-w "\nHTTP %{http_code}"` en cada llamada para que el status code quede visible en el output crudo antes de armar las tablas.
 
 **Plantilla:**
 
 ```
 ✅ Paso 04 completado.
 
-🧪 Endpoints probados:
-   - <verbo> <ruta> → <status>
-   - <verbo> <ruta> → <status>
-   - <verbo> <ruta> → <status>
-       observación: <una línea explicando algo puntual de este endpoint, si aplica>
+✅ Casos de éxito:
+— Una fila por CADA endpoint creado en el paso 03. No omitir ninguno. —
 
-📐 Shape de la respuesta:
-   <verbo> <ruta>  →  { campo1, campo2, ... }   ó   [ {…} ]   ó   array vacío []
+| Endpoint | Descripción | Payload enviado | HTTP | Respuesta |
+|---|---|---|---|---|
+| POST /<recurso> | <para qué sirve> | `{ campo1:"valor", campo2:valor }` | 201 | `{ _id, campo1, status, created_at }` |
+| GET /<recurso> | <para qué sirve> | — | 200 | `[ {…} ]` — N registros |
+| GET /<recurso>/summary | <para qué sirve> | — | 200 | `{ contador1, contador2 }` |
+| GET /<recurso>/:id | <para qué sirve> | — | 200 | `{ _id, campo1, … }` |
+| PATCH /<recurso>/:id/<accion> | <para qué sirve> | `{ campo:"valor" }` o — | 200 | `{ …, campo_actualizado }` |
+| DELETE /<recurso>/:id | <para qué sirve> | — | 200 | `{ …, is_active:false }` |
 
-🔄 ¿Coincide con FLOWS.md?
-   sí  |  no (se actualizó FLOWS.md con la respuesta real)
+❌ Casos de falla:
+— Una fila por cada combinación endpoint + condición de error relevante. —
 
-⚠️ @Public() temporal:
-   quitado  |  sigue puesto · pendiente quitar antes del paso 09
+| Endpoint | Descripción del caso | Payload enviado | HTTP | Respuesta |
+|---|---|---|---|---|
+| POST /<recurso> | Body vacío, sin campos requeridos | `{}` | 400 | `{ statusCode:400, message:"Bad Request Exception" }` |
+| POST /<recurso> | Campo con tipo incorrecto | `{ …, campo_numerico:"texto", … }` | 400 | `{ statusCode:400, message:"Bad Request Exception" }` |
+| PATCH /:id/<accion> | ID ObjectId válido pero sin match en DB | ID inexistente | 404 | `{ message:"<Recurso> … no encontrado" }` |
+| PATCH /:id/<accion> | ID que no es un ObjectId válido | ID formato inválido | 400 | `{ message:"ID inválido: …" }` |
 
-Decime GO para avanzar al paso 05 (modelar el frontend).
-```
+🔄 ¿Coincide con FLOWS.md?  sí | no (se actualizó)
 
-**Ejemplo bien formateado** (caso real con un 500 esperado por ID inválido):
-
-```
-✅ Paso 04 completado.
-
-🧪 Endpoints probados:
-   - GET   /api/v1/payments         → 200
-   - GET   /api/v1/payments/pending → 200
-   - PATCH /api/v1/payments/:id/status → 500
-       observación: el 500 fue causado por un ID de prueba inválido
-       (cast error de Mongoose). Confirma que el endpoint responde y
-       valida el ObjectId. Con un ID real → 200.
-
-📐 Shape de la respuesta:
-   GET /api/v1/payments         →  [] (array vacío de Payment, sin datos en DB)
-   GET /api/v1/payments/pending →  [] (idem)
-   PATCH /api/v1/payments/:id/status →  Payment actualizado (status, updated_at)
-
-🔄 ¿Coincide con FLOWS.md?  sí.
-
-⚠️ @Public() temporal:  quitado.
+⚠️ @Public() temporal:  quitado | pendiente quitar antes del paso 09
 
 Decime GO para avanzar al paso 05 (modelar el frontend).
 ```
-
-**Ejemplo MAL formateado (NO hacer)** — todo apelmazado, ilegible:
-
-```
-- PATCH /api/v1/payments/:id/status → 500 (ID inválido de prueba arrojó
-  error interno de casteo en Mongoose, lo cual confirma que el endpoint
-  responde) 📐 Shape de respuesta: [] (Array vacío de Payment)
-  ⚠️ @Public() temporal: quitado
-```
-
-Problema del ejemplo malo: mezcla el resultado de un endpoint con la observación, el shape de la respuesta y el estado del `@Public()` en un único bullet sin separación. **No se entiende qué pertenece a qué.**
