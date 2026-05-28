@@ -98,9 +98,9 @@ La carpeta `sesiones/` tiene **dos niveles**:
 ### Frontend (`eb-front/src`)
 | Carpeta | Responsabilidad |
 |---|---|
-| `api/<modulo>/` | Instancias de Axios por módulo (`auth-api.ts`, `client-api.ts`, …) |
-| `app/` | App Router de Next.js. Subgrupos `(public)`, `admin`, `client` |
-| `components/{atoms,molecules,organisms}/` | Atomic design |
+| `api/<modulo>/` | Instancias de Axios por módulo (`auth`, `cart`, `category`, `client`, `product`, `production`, `storehouse`, `supplie`, `supplier`, `workshop`) |
+| `app/` | App Router de Next.js. Subgrupos `(public)`, `admin`, `client`, `storekeeper` |
+| `components/{atoms,molecules,organisms,features}/` | Atomic design + componentes densos de dominio |
 | `core/{config,constants,data,enums,helpers,lib,models,utils}/` | Lógica/configuración compartida |
 | `core/models/<modulo>/` | `*.models.ts` (tipos) + `*.mappers.ts` (transformación) |
 | `guards/` | Control de acceso (role, user-flow) |
@@ -114,7 +114,7 @@ La carpeta `sesiones/` tiene **dos niveles**:
 | `auth/` | Decorators (`@Public`, `@AuthRoles`), guards, services |
 | `config/` | Carga y validación de `.env` |
 | `core/{common,constants,filters,interceptors,interfaces,utils}/` | Reutilizable transversal |
-| `modules/<dominio>/` | `controllers/`, `services/`, `dto/`, `schemas/`, `enums/`, `*.module.ts` |
+| `modules/<dominio>/` | Módulos de negocio; conviven `controller(s)`, `service(s)`, `dto(s)`, `schema(s)`, `enum(s)`, `*.module.ts` |
 | `app.module.ts` | Ensambla todos los módulos |
 | `main.ts` | Bootstrap |
 
@@ -127,9 +127,9 @@ La carpeta `sesiones/` tiene **dos niveles**:
 | Variables / Funciones | camelCase | `firstName`, `setClientData()` |
 | Clases / Interfaces / Types / Enums | PascalCase | `AuthService`, `LoginPayload`, `ClientType` |
 | Archivos / Carpetas | kebab-case / lowercase | `auth-slice.ts`, `auth/` |
-| Columnas DB | snake_case | `first_name`, `document_number` |
+| DB / payloads API | snake_case preferente | `first_name`, `document_number` |
 | Estados string | kebab-case | `"not-authenticated"` |
 
-> Frontend usa **camelCase**, Backend/API/DB usan **snake_case** → la conversión vive en los **mappers**.
+> Frontend usa **camelCase**. Backend/API/DB usa **snake_case** como regla general, con excepciones heredadas documentadas en `DATA_MODEL.md`. La conversión vive en los **mappers**.
 
 Detalle completo en [`referencia/CONVENTIONS.md`](referencia/CONVENTIONS.md).

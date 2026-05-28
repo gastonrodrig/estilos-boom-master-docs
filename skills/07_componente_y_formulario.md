@@ -34,7 +34,7 @@ Reutilizar antes que crear. Si falta algo realmente nuevo:
 
 import { useEffect } from "react";
 import { useForm } from "react-hook-form";
-import { TextInput, CTA } from "@components/atoms";
+import { TextInput, CTA } from "@components";
 import { use<X>Store } from "@hooks";
 import { <X>FormValues } from "@models";
 

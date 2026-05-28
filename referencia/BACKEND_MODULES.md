@@ -1,220 +1,217 @@
 # BACKEND_MODULES.md
 
-> Proyecto **`eb-back`** — NestJS + MongoDB (Mongoose) + BullMQ + Firebase Admin + Docker.
+> Proyecto `eb-back` - NestJS + MongoDB (Mongoose) + BullMQ + Firebase Admin.
 
 ---
 
-## 1. Raíz
+## 1. Raiz
 
-```
+```text
 eb-back/
-├─ .github/
-├─ dist/                build
-├─ docs/                documentación
-├─ node_modules/
+├─ docs/
 ├─ src/
 ├─ test/
-├─ .dockerignore
-├─ .env                 credenciales locales
-├─ .eslintrc.js
-├─ .gitignore
-├─ .prettierrc
-├─ docker.env
 ├─ Dockerfile
 ├─ nest-cli.json
 ├─ package.json / package-lock.json
-├─ README.md
 ├─ tsconfig.build.json
 └─ tsconfig.json
 ```
+
+Archivos locales/generados como `.env`, `dist/` y `node_modules/` no se toman como fuente de verdad documental.
 
 ---
 
 ## 2. `src/`
 
-```
+```text
 src/
-├─ auth/             autenticación/autorización transversal
-├─ config/           env.config.ts + index.ts (valida .env)
-├─ core/             common, constants, filters, interceptors, interfaces, utils
-├─ modules/          módulos de negocio (cart, firebase, mail, product, user)
-├─ app.module.ts     ensambla todos los módulos
-└─ main.ts           bootstrap (CORS, pipes globales, Swagger, etc.)
+├─ auth/             autenticacion/autorizacion transversal
+├─ config/           carga de variables de entorno
+├─ core/             constantes, filtros, interceptores, interfaces y utils
+├─ modules/          modulos de negocio
+├─ app.module.ts     ensambla modulos y guards globales
+└─ main.ts           bootstrap, CORS, pipes, Swagger
 ```
 
-### 2.1 `auth/`
-- `decorators/` → `@Public()`, `@AuthRoles(...)`, `@ApiBearerAuth('firebase-auth')`
-- `guards/` → `FirebaseAuthGuard`, `RolesGuard`
-- `services/` → validación de token, resolución de rol
-- `controllers/`
-- `auth.module.ts`
+### `auth/`
 
-### 2.2 `core/`
-- `common/` — códigos de error compartidos del dominio técnico.
-- `constants/` — strings reutilizados (`app.constants.ts`, etc.).
-- `filters/` — exception filters HTTP.
-- `interceptors/` — logging de requests/responses.
-- `interfaces/` — tipos compartidos.
-- `utils/` — helpers genéricos (`password-utils.ts`, formateo, generadores de SKU/serie).
+- `decorators/` -> `@Public()`, `@AuthRoles(...)`, metadata de roles.
+- `guards/` -> `FirebaseAuthGuard`, `RolesGuard`.
+- `services/` -> sync/validacion de usuario.
+- `controllers/auth.controller.ts` -> `POST /auth/sync`.
+- `auth.module.ts`.
 
-### 2.3 `config/`
-- `env.config.ts` carga y valida variables de `.env`.
+### `core/`
+
+- `common/` -> codigos compartidos.
+- `constants/` -> `Roles` y constantes globales.
+- `filters/` -> filtros HTTP.
+- `interceptors/` -> logging.
+- `interfaces/` -> tipos compartidos.
+- `utils/` -> helpers reutilizables.
 
 ---
 
-## 3. Estructura interna de un módulo
+## 3. Modulos actuales
 
-Patrón canónico, ejemplo `modules/user/`:
+| Modulo | Estado | Responsabilidad |
+|---|---|---|
+| `cart` | registrado | Carrito de cliente autenticado. |
+| `firebase` | registrado | Gestion de usuarios Firebase. |
+| `inventory` | registrado | Almacenes, stock, movimientos, transferencias, precompras y ordenes de compra. |
+| `mail` | registrado | Jobs BullMQ de correos. |
+| `payment` | carpeta vacia | No registrado en `app.module.ts`. |
+| `product` | registrado | Productos, variantes y categorias. |
+| `production` | registrado | Ordenes de produccion y cotizaciones de talleres. |
+| `supplie` | registrado | Catalogo de insumos. |
+| `supplier` | registrado | Proveedores y ranking. |
+| `user` | registrado | Clientes, trabajadores, roles y direcciones. |
+| `workshop` | registrado | Talleres de produccion. |
 
-```
-user/
-├─ controllers/
-│   ├─ client.controller.ts
-│   ├─ worker.controller.ts
-│   └─ index.ts
-├─ dto/
-│   ├─ create-client-admin.dto.ts
-│   ├─ create-client-address-admin.dto.ts
-│   ├─ create-client-landing.dto.ts
-│   ├─ create-worker.dto.ts
-│   ├─ request-password-reset.dto.ts
-│   ├─ update-client-admin.dto.ts
-│   ├─ update-extra-data.dto.ts
-│   ├─ update-worker.dto.ts
-│   └─ index.ts
-├─ enums/
-│   ├─ client-type.enum.ts
-│   └─ index.ts
-├─ schemas/
-│   ├─ client-address.schema.ts
-│   ├─ client-company.schema.ts
-│   ├─ client.schema.ts
-│   ├─ user.schema.ts
-│   ├─ worker.schema.ts
-│   └─ index.ts
-├─ services/
-│   ├─ client.service.ts
-│   ├─ worker.service.ts
-│   └─ index.ts
-└─ user.module.ts
-```
-
-Otros módulos actuales:
-- `cart/` — controllers, services, schemas, dto.
-- `product/`
-- `firebase/` — controllers (`auth.controller`), services (`auth.service`, `storage.service`), dto.
-- `mail/` — service + processors BullMQ (`forgot-password.processor`, `temporal-credentials.processor`, `security-notifications.processor`).
-
-> No todos los módulos tienen exactamente los mismos archivos: lo importante es que todo lo de una funcionalidad esté **agrupado en su módulo**.
+`app.module.ts` importa: `AuthModule`, `MailModule`, `ProductModule`, `UserModule`, `FirebaseModule`, `CartModule`, `SupplyModule`, `InventoryModule`, `SupplierModule`, `WorkshopModule`, `ProductionModule`.
 
 ---
 
-## 4. Patrón de archivos (qué va en cada uno)
+## 4. Estructura interna real
 
-### `schemas/<entidad>.schema.ts`
+El proyecto convive con dos variantes de nombres de carpeta:
+
+```text
+modules/<dominio>/
+├─ controller/ o controllers/
+├─ service/ o services/
+├─ dto/ o dtos/
+├─ schema/ o schemas/
+├─ enum/ o enums/
+└─ <dominio>.module.ts
+```
+
+Ejemplos:
+
+| Modulo | Controller | Service | DTO | Schema |
+|---|---|---|---|---|
+| `user` | `controllers/` | `services/` | `dtos/` | `schemas/` |
+| `product` | `controllers/` | `services/` | `dto/` | `schemas/` |
+| `cart` | `controllers/` | `services/` | `dto/` | `schemas/` |
+| `inventory` | `controller/` | `service/` | `dto/` | `schema/` |
+| `production` | `controller/` | `service/` | `dto/` | `schema/` |
+| `supplier` | `controller/` | `service/` | `dto/` | `schema/` |
+| `supplie` | `controller/` | `service/` | `dto/` | `schema/` |
+| `workshop` | `controller/` | `service/` | `dto/` | `schema/` |
+
+Al crear codigo nuevo, seguir el estilo del modulo donde se esta trabajando. Si se crea un modulo desde cero, preferir plural consistente: `controllers/`, `services/`, `dto/`, `schemas/`.
+
+---
+
+## 5. Controladores por modulo
+
+| Modulo | Controller | Base |
+|---|---|---|
+| `auth` | `auth/controllers/auth.controller.ts` | `/auth` |
+| `firebase` | `modules/firebase/controllers/auth.controller.ts` | `/firebase-auth` |
+| `user` | `client.controller.ts` | `/client` |
+| `user` | `user.controller.ts` | `/client/users` |
+| `user` | `worker.controller.ts` | `/workers` |
+| `product` | `product.controller.ts` | `/products` |
+| `product` | `category.controller.ts` | `/categories` |
+| `cart` | `cart.controller.ts` | `/cart` |
+| `supplie` | `supplie.controller.ts` | `/supplies` |
+| `supplier` | `suppliers.controller.ts` | `/suppliers` |
+| `workshop` | `workshop.controller.ts` | `/workshops` |
+| `inventory` | `inventory.controller.ts` | `/inventory` |
+| `inventory` | `prepurchase.controller.ts` | `/pre-purchase-orders` |
+| `inventory` | `purchase-orders.controller.ts` | `/purchase-orders` |
+| `production` | `production.controller.ts` | `/production-orders` |
+
+Detalle completo en [`ENDPOINTS.md`](ENDPOINTS.md).
+
+---
+
+## 6. Schemas por modulo
+
+| Modulo | Colecciones principales |
+|---|---|
+| `user` | `User`, `Role`, `Client`, `ClientCompany`, `ClientAddress`, `Worker` |
+| `product` | `Product`, `ProductVariant`, `Category` |
+| `cart` | `Cart` + subdocumento `CartItem` |
+| `supplie` | `Supply` |
+| `supplier` | `Supplier` |
+| `workshop` | `Workshop` |
+| `inventory` | `Warehouse`, `WarehouseStock`, `InventoryMovement`, `InventoryTransfer`, `PrePurchaseOrder`, `PurchaseOrder` |
+| `production` | `ProductionOrder` + subdocumentos de items, supplies, quotes e historial |
+
+Detalle completo en [`DATA_MODEL.md`](DATA_MODEL.md).
+
+---
+
+## 7. Patrones de archivo
+
+### Schema
+
 ```ts
-import { Prop, Schema, SchemaFactory } from "@nestjs/mongoose";
-import { Document } from "mongoose";
-
-export type UserDocument = User & Document;
-
 @Schema({
   timestamps: { createdAt: "created_at", updatedAt: "updated_at" },
-  collection: "users",
+  collection: "User",
 })
 export class User {
-  @Prop({ required: true, unique: true }) email: string;
-  @Prop() role: string;
-  @Prop({ default: "Activo" }) status: string;
+  @Prop({ required: true, unique: true })
+  email: string;
 }
-
-export const UserSchema = SchemaFactory.createForClass(User);
 ```
 
-Observar: campos snake_case en `timestamps`, `collection` en plural.
+Preferir `collection` explicito. La convencion historica del proyecto usa PascalCase singular para colecciones.
 
-### `dto/create-<x>.dto.ts`
+### DTO
+
 ```ts
-import { IsEmail, IsEnum } from "class-validator";
-import { Roles } from "@/modules/user/enums";
-
-export class CreateUserDto {
-  @IsEmail() email: string;
-  @IsEnum(Roles) role: Roles;
+export class CreateSupplierDto {
+  @IsString()
+  name_company: string;
 }
 ```
 
-### `services/<x>.service.ts`
+Los DTOs viven en `dto/` o `dtos/` segun el modulo existente.
+
+### Service
+
 ```ts
 @Injectable()
-export class UserService {
-  constructor(@InjectModel(User.name) private userModel: Model<UserDocument>) {}
-
-  async createUser(dto: CreateUserDto) {
-    return new this.userModel(dto).save();
-  }
-  async findAll() {
-    return this.userModel.find();
-  }
+export class SuppliersService {
+  constructor(@InjectModel(Supplier.name) private supplierModel: Model<SupplierDocument>) {}
 }
 ```
 
-### `controllers/<x>.controller.ts`
-```ts
-@ApiTags("Users")
-@Controller("users")
-export class UserController {
-  constructor(private readonly userService: UserService) {}
+La logica de negocio va en services. El controller solo recibe parametros/body y delega.
 
+### Controller
+
+```ts
+@ApiTags("Suppliers")
+@Controller("suppliers")
+export class SuppliersController {
   @Post()
   @Public()
-  create(@Body() dto: CreateUserDto) {
-    return this.userService.createUser(dto);
-  }
-
-  @Get()
-  @ApiBearerAuth("firebase-auth")
-  @AuthRoles(Roles.ADMIN)
-  findAll() {
-    return this.userService.findAll();
+  create(@Body() dto: CreateSupplierDto) {
+    return this.suppliersService.create(dto);
   }
 }
 ```
 
 Decoradores clave:
-- `@Public()` → endpoint sin autenticación. **Útil para probar local desde Swagger.**
-- `@ApiBearerAuth('firebase-auth')` → requiere token de Firebase.
-- `@AuthRoles(Roles.X)` → restringe por rol.
-
-### `<modulo>.module.ts`
-```ts
-@Module({
-  controllers: [UserController],
-  providers: [UserService],
-  imports: [MongooseModule.forFeature([{ name: User.name, schema: UserSchema }])],
-  exports: [UserService],
-})
-export class UserModule {}
-```
-
-### Registrar en `app.module.ts`
-```ts
-@Module({
-  imports: [UserModule, /* … */],
-})
-export class AppModule {}
-```
+- `@Public()` abre el endpoint y evita el guard global.
+- `@ApiBearerAuth("firebase-auth")` documenta token Firebase en Swagger.
+- `@AuthRoles(Roles.X)` restringe por rol.
 
 ---
 
-## 5. Checklist para agregar un módulo nuevo
+## 8. Checklist para agregar backend
 
-1. `nest g module modules/<nombre>` (o crear a mano).
-2. Crear `schemas/`, `dto/`, `services/`, `controllers/`, `enums/` (si aplica), `index.ts` en cada uno.
-3. Registrar el schema en el módulo con `MongooseModule.forFeature`.
-4. Importar el módulo en `app.module.ts`.
-5. Documentar endpoints con `@ApiTags`, `@ApiOperation`, etc. (Swagger).
-6. Aplicar `@Public()` o `@AuthRoles()` según corresponda.
-7. Si requiere jobs en background → agregar processor BullMQ (ver `modules/mail/processor/`).
-
-> Ver también el skill [`SKILL_NUEVO_MODULO_BACKEND.md`](../skills/SKILL_NUEVO_MODULO_BACKEND.md).
+1. Buscar primero en [`ENDPOINTS.md`](ENDPOINTS.md) y [`DATA_MODEL.md`](DATA_MODEL.md).
+2. Reusar modulo existente cuando la entidad ya pertenezca a un dominio.
+3. Crear/actualizar DTO con `class-validator`.
+4. Crear/actualizar schema solo si el modelo de datos lo requiere.
+5. Registrar schema en el modulo con `MongooseModule.forFeature`.
+6. Agregar endpoint con `@ApiTags`, `@ApiOperation` y auth explicita (`@Public()` o `@ApiBearerAuth` + `@AuthRoles`).
+7. Actualizar `ENDPOINTS.md` y `DATA_MODEL.md` en la misma sesion.
+8. Probar en Swagger o con cliente HTTP antes de cerrar.

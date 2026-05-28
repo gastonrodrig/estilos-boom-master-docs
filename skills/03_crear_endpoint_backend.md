@@ -13,7 +13,7 @@ eb-back/src/modules/<x>/
 ├─ controllers/
 │   ├─ <x>.controller.ts
 │   └─ index.ts
-├─ dto/
+├─ dto/                       // o dtos/ si el módulo existente usa ese nombre
 │   ├─ create-<x>.dto.ts
 │   ├─ update-<x>.dto.ts
 │   └─ index.ts
@@ -40,7 +40,7 @@ export type <X>Document = <X> & Document;
 @Schema({
   // Mongo guarda timestamps en snake_case para coincidir con el resto de la DB
   timestamps: { createdAt: "created_at", updatedAt: "updated_at" },
-  collection: "<x>s", // siempre plural snake_case
+  collection: "<X>", // usar nombre explícito; en el proyecto predomina PascalCase singular
 })
 export class <X> {
   // Campo obligatorio único — ejemplo
@@ -177,7 +177,7 @@ export class AppModule {}
 1. Localizar el controller/service del paso 02.
 2. Agregar el método nuevo en el service **manteniendo el resto intacto**.
 3. Agregar la ruta en el controller con los decoradores correctos.
-4. Si necesita nuevo DTO → crearlo en `dto/` del módulo existente.
+4. Si necesita nuevo DTO → crearlo en `dto/` o `dtos/`, según el módulo existente.
 5. **No tocar lo que ya funciona**.
 
 ---
@@ -190,7 +190,7 @@ export class AppModule {}
 - **Caso**: A (módulo nuevo) | B (extensión) | —
 - **Archivos creados/modificados**:
   - `eb-back/src/modules/<x>/schemas/<x>.schema.ts` (nuevo)
-  - `eb-back/src/modules/<x>/dto/create-<x>.dto.ts` (nuevo)
+  - `eb-back/src/modules/<x>/dto/create-<x>.dto.ts` (nuevo; o `dtos/` si aplica)
   - `eb-back/src/modules/<x>/services/<x>.service.ts` (nuevo)
   - `eb-back/src/modules/<x>/controllers/<x>.controller.ts` (nuevo)
   - `eb-back/src/modules/<x>/<x>.module.ts` (nuevo)

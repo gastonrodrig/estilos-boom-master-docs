@@ -1,211 +1,173 @@
 # HOOKS_AND_STORE.md
 
-> Triángulo central del frontend: **Store (Redux) ↔ Hook ↔ Vista**.
-> La vista nunca habla con la API. Habla con el hook. El hook habla con la API y con el store.
+> Triangulo central del frontend: Store (Redux) -> Hook -> Vista.
+> La vista consume hooks; el hook orquesta API, mapper y store.
 
 ---
 
 ## 1. Flujo conceptual
 
-```
-   Vista (.tsx)                Hook                       Store (slice)
- ──────────────         ────────────────────         ──────────────────────
-   useXxxStore()  ──►   dispatch(action)      ──►    reducer actualiza state
-                        clientApi.get/post/…
-                        mapper(formValues)
-                        dispatch(setXxx(data)) ◄──   state vuelve a la vista
+```text
+Vista (.tsx)
+  -> useXxxStore()
+    -> API / mapper / dispatch
+      -> slice actualiza estado
+        -> vista re-renderiza
 ```
 
 Reglas:
-- **Vista**: solo consume `loading`, `data` y funciones del hook. Cero `fetch`/`axios`.
-- **Hook**: orquesta. Llama API, aplica mappers, dispara `setLoading` / `setData` / `stopLoading`.
-- **Slice**: define `initialState`, `reducers` y `actions`. No conoce la API.
+- La vista no llama Axios directamente si ya existe un hook del modulo.
+- El hook contiene la orquestacion asincrona.
+- El slice contiene estado y reducers, no llamadas HTTP.
+- Los mappers viven en `core/models`.
 
 ---
 
 ## 2. `src/store/`
 
-```
+```text
 store/
-├─ auth/
-│   ├─ auth-slice.ts
-│   └─ index.ts
-├─ cart/
-│   ├─ cart-slice.ts
-│   └─ index.ts
-├─ category/
-│   ├─ category-slice.ts
-│   └─ index.ts
+├─ auth/auth-slice.ts
+├─ cart/cart-slice.ts
+├─ category/category-slice.ts
 ├─ client/
-│   ├─ client-company-slice.ts
-│   ├─ client-person-slice.ts
-│   ├─ client-profile-slice.ts
-│   └─ index.ts
-├─ product/
-│   ├─ product-slice.ts
-│   └─ index.ts
-├─ production/
-│   ├─ workshop-slice.ts
-│   └─ index.ts
-├─ hooks/
-│   └─ index.ts         ← `useAppDispatch`, `useAppSelector` tipados
-├─ store.ts             ← configureStore({ reducer: { … } })
+│  ├─ client-company-slice.ts
+│  ├─ client-person-slice.ts
+│  └─ client-profile-slice.ts
+├─ extra/
+│  ├─ checkout-slice.ts
+│  └─ mock-cart-slice.ts
+├─ hooks/index.ts
+├─ management/management-slice.ts
+├─ product/product-slice.ts
+├─ production/production-slice.ts
+├─ storehouse/storehouse-slice.ts
+├─ supplie/supplie-slice.ts
+├─ store.ts
 └─ index.ts
 ```
 
-### Patrón de un slice (`<modulo>-slice.ts`)
+Reducers registrados en `store/store.ts`:
 
-```ts
-import { createSlice, PayloadAction } from "@reduxjs/toolkit";
+| Key Redux | Slice / reducer |
+|---|---|
+| `auth` | `authSlice.reducer` |
+| `clientCompany` | `clientCompanySlice.reducer` |
+| `clientPerson` | `clientPersonSlice.reducer` |
+| `clientProfile` | `clientProfileSlice.reducer` |
+| `product` | `productSlice.reducer` |
+| `category` | `categorySlice.reducer` |
+| `cart` | `cartSlice.reducer` |
+| `storehouse` | `storehouseSlice.reducer` |
+| `checkout` | `checkoutReducer` |
+| `mockCart` | `mockCartReducer` |
+| `management` | `managementSlice.reducer` |
+| `supply` | `supplySlice.reducer` |
+| `production` | `productionSlice.reducer` |
 
-interface ClientProfileState {
-  loading: boolean;
-  photoURL: string | null;
-}
-
-const initialState: ClientProfileState = {
-  loading: false,
-  photoURL: null,
-};
-
-export const clientProfileSlice = createSlice({
-  name: "clientProfile",
-  initialState,
-  reducers: {
-    setLoading(state, action: PayloadAction<boolean>) {
-      state.loading = action.payload;
-    },
-    setPhotoURL(state, action: PayloadAction<string | null>) {
-      state.photoURL = action.payload;
-    },
-  },
-});
-
-export const { setLoading, setPhotoURL } = clientProfileSlice.actions;
-```
-
-### Ensamblado en `store.ts`
-
-```ts
-import { configureStore } from "@reduxjs/toolkit";
-import { clientProfileSlice } from "./client";
-
-export const store = configureStore({
-  reducer: {
-    clientProfile: clientProfileSlice.reducer,
-    // …el resto de slices
-  },
-});
-
-export type RootState = ReturnType<typeof store.getState>;
-export type AppDispatch = typeof store.dispatch;
-```
+`store/hooks/index.ts` expone `useAppDispatch` y `useAppSelector`.
 
 ---
 
 ## 3. `src/hooks/`
 
-Convención de archivo: `use-<modulo>-store.ts` dentro de `hooks/<modulo>/`.
-
-```
+```text
 hooks/
 ├─ auth/use-auth-store.ts
 ├─ cart/use-cart-store.ts
 ├─ category/use-category-store.ts
 ├─ client/use-client-company-store.ts
 ├─ client/use-client-person-store.ts
+├─ extra/use-checkout-store.ts
 ├─ extra/use-screen-sizes.ts
 ├─ product/use-product-store.ts
 ├─ production/use-production-store.ts
-└─ user/use-user-store.ts
+├─ storehouse/use-storehouse-store.ts
+├─ supplie/use-supplie-store.ts
+└─ user/
+   ├─ use-management-store.ts
+   └─ use-user-store.ts
 ```
 
-### Patrón de un hook (thunk + mapper + API)
+`hooks/index.ts` re-exporta: `user`, `auth`, `client`, `extra`, `cart`, `product`, `storehouse`, `category`, `supplie`, `production`.
+
+---
+
+## 4. Patron de slice
+
+```ts
+import { createSlice, PayloadAction } from "@reduxjs/toolkit";
+
+interface ExampleState {
+  loading: boolean;
+}
+
+const initialState: ExampleState = {
+  loading: false,
+};
+
+export const exampleSlice = createSlice({
+  name: "example",
+  initialState,
+  reducers: {
+    setLoading(state, action: PayloadAction<boolean>) {
+      state.loading = action.payload;
+    },
+  },
+});
+
+export const { setLoading } = exampleSlice.actions;
+```
+
+---
+
+## 5. Patron de hook
 
 ```ts
 "use client";
 
 import { useAppDispatch, useAppSelector } from "@store";
-import { setLoading, setPhotoURL } from "@store/client/client-profile-slice";
-import { clientApi } from "@api";
 import { getAuthConfig } from "@utils";
 import { getFirebaseAuthToken } from "@helpers";
-import { updateClientDataToApi } from "@models";
+import { productApi } from "@api";
 
-export const useClientProfileStore = () => {
+export const useProductStore = () => {
   const dispatch = useAppDispatch();
-  const { loading, photoURL } = useAppSelector((s) => s.clientProfile);
+  const state = useAppSelector((s) => s.product);
 
-  const startUploadPhoto = async (uid: string, file: File): Promise<boolean> => {
-    dispatch(setLoading(true));
+  const startLoadProducts = async () => {
     try {
       const token = await getFirebaseAuthToken();
-      const formData = new FormData();
-      formData.append("file", file);
-
-      const { data } = await clientApi.patch(
-        `/upload-photo/${uid}`,
-        formData,
-        getAuthConfig({ token }),
-      );
-
-      dispatch(setPhotoURL(data.profile_picture));
-      return true;
-    } catch {
-      return false;
+      const { data } = await productApi.get("/", getAuthConfig({ token }));
+      return data;
     } finally {
-      dispatch(setLoading(false));
+      // limpiar loading si el slice lo maneja
     }
   };
 
-  return { loading, photoURL, startUploadPhoto };
+  return { ...state, startLoadProducts };
 };
 ```
 
-Pasos típicos dentro de un hook:
-1. Tomar `dispatch` y leer estado con `useAppSelector`.
-2. `dispatch(setLoading(true))`.
-3. Conseguir token de Firebase si el endpoint lo pide.
-4. Aplicar el **mapper** (`xxxToApi`) sobre los `formValues`.
-5. Llamada con `clientApi`/`authApi`/etc. + `getAuthConfig`.
-6. `dispatch(setXxx(data))` con la respuesta.
-7. `try/catch/finally` → `setLoading(false)`.
+Pasos comunes:
+1. Leer estado con `useAppSelector`.
+2. Obtener `dispatch`.
+3. Setear loading si aplica.
+4. Obtener token si el endpoint lo requiere.
+5. Mapear datos con `xxxToApi` / `xxxFromApi`.
+6. Llamar la instancia Axios del modulo.
+7. Actualizar slice y limpiar loading en `finally`.
 
 ---
 
-## 4. Uso desde la vista
+## 6. Checklist para agregar modulo frontend
 
-```tsx
-"use client";
-import { useClientProfileStore } from "@hooks";
+1. Revisar si ya existe API/hook/store/model para ese dominio.
+2. Crear o extender `api/<modulo>/<modulo>-api.ts`.
+3. Crear modelos/mappers en `core/models/<modulo>/`.
+4. Crear slice en `store/<modulo>/` y exportarlo.
+5. Registrar reducer en `store/store.ts`.
+6. Crear hook en `hooks/<modulo>/` y exportarlo en `hooks/index.ts`.
+7. Consumir desde `app/...` mediante el hook.
 
-export default function ClientProfileMiniView() {
-  const { loading, photoURL, startUploadPhoto } = useClientProfileStore();
-
-  return (
-    <div>
-      <h3>Perfil</h3>
-      <p>Foto actual: {photoURL ?? "Sin foto"}</p>
-      <button onClick={() => /* …open file picker… */ undefined} disabled={loading}>
-        {loading ? "Subiendo..." : "Subir foto"}
-      </button>
-    </div>
-  );
-}
-```
-
-La vista **no** importa `clientApi` ni `dispatch` directamente. Solo el hook.
-
----
-
-## 5. Checklist para agregar un módulo nuevo
-
-1. Crear `store/<modulo>/<modulo>-slice.ts` con `initialState`, `reducers`, `actions`.
-2. Crear `store/<modulo>/index.ts` re-exportando.
-3. Registrar el reducer en `store/store.ts`.
-4. Crear `hooks/<modulo>/use-<modulo>-store.ts`.
-5. Crear `core/models/<modulo>/<modulo>.models.ts` (+ `*.mappers.ts` si hay payloads).
-6. Crear `api/<modulo>/<modulo>-api.ts` con la instancia Axios.
-7. Consumir desde una vista en `app/...` mediante el hook.
-
-> Ver también [`MODELS_AND_MAPPERS.md`](MODELS_AND_MAPPERS.md) y el skill [`SKILL_NUEVO_SLICE_HOOK.md`](../skills/SKILL_NUEVO_SLICE_HOOK.md).
+Ver tambien [`MODELS_AND_MAPPERS.md`](MODELS_AND_MAPPERS.md).

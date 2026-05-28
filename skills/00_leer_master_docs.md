@@ -41,8 +41,8 @@ master-docs leído ✓
 📚 Referencia cargada:
    - CONVENTIONS, FRONTEND_STRUCTURE, HOOKS_AND_STORE,
      MODELS_AND_MAPPERS, BACKEND_MODULES,
-     ENDPOINTS (28 endpoints indexados),
-     DATA_MODEL (N colecciones indexadas)
+     ENDPOINTS (83 endpoints indexados),
+     DATA_MODEL (colecciones y subdocumentos indexados)
 
 🧱 Stack:
    Next.js (App Router) + Tailwind + Redux Toolkit · NestJS + MongoDB ·
@@ -90,7 +90,7 @@ Cuando lo tenga, decime GO y arranco el paso 01.
 
 ## Resumen a dejar
 
-> En este paso aún no existe la carpeta `sesiones/<fecha>-<slug>/` (se crea recién en el paso 01 con el slug).
+> En este paso aún no existe la carpeta `sesiones/<YYYY-MM-DD>-<tipo>-<slug>/` (se crea recién en el paso 01 con el slug).
 > El "resumen del paso 00" se anexa al `RESUMEN.md` apenas el paso 01 cree la carpeta.
 
 Cuando se cree, anotar:

@@ -1,135 +1,131 @@
 # MODELS_AND_MAPPERS.md
 
-> Ubicación: **`eb-front/src/core/models/<modulo>/`**.
-> Misión: que el frontend (camelCase) y el backend (snake_case) hablen sin pisarse.
+> Ubicacion: `eb-front/src/core/models/<modulo>/`.
+> Mision: tipar datos del frontend y centralizar conversiones entre frontend (camelCase) y API/backend (snake_case).
 
 ---
 
-## 1. Estructura por módulo
+## 1. Estructura actual
 
-```
+```text
 core/models/
 ├─ auth/
-│   ├─ auth.models.ts
-│   └─ index.ts
+│  ├─ auth.models.ts
+│  └─ index.ts
 ├─ cart/
-│   ├─ cart.model.ts
-│   └─ index.ts
+│  ├─ cart.model.ts
+│  └─ index.ts
 ├─ category/
-│   ├─ category.mappers.ts
-│   ├─ category.model.ts
-│   └─ index.ts
+│  ├─ category.mappers.ts
+│  ├─ category.model.ts
+│  └─ index.ts
+├─ checkout/
+│  ├─ checkout.models.ts
+│  └─ index.ts
 ├─ client/
-│   ├─ client.mappers.ts
-│   ├─ client.models.ts
-│   └─ index.ts
+│  ├─ client.mappers.ts
+│  ├─ client.models.ts
+│  └─ index.ts
 ├─ error/
-│   ├─ error.models.ts
-│   └─ index.ts
+│  ├─ error.models.ts
+│  └─ index.ts
 ├─ product/
-│   ├─ product.mappers.ts
-│   ├─ product.model.ts
-│   └─ index.ts
+│  ├─ product.mappers.ts
+│  ├─ product.model.ts
+│  └─ index.ts
+├─ storehouse/
+│  ├─ storehouse.mappers.ts
+│  ├─ storehouse.moduls.ts
+│  └─ index.ts
 └─ index.ts
 ```
 
-> Naming: archivo de modelos puede ser `*.model.ts` o `*.models.ts` (ambos conviven). Mappers siempre `*.mappers.ts`.
+Notas:
+- Conviven `*.model.ts`, `*.models.ts` y el typo historico `storehouse.moduls.ts`.
+- `core/models/index.ts` actualmente re-exporta `client`, `auth`, `error`, `product`, `category`, `cart`, `storehouse`.
+- `checkout` existe pero no esta re-exportado desde `core/models/index.ts` al momento de esta revision.
 
 ---
 
-## 2. Models — qué definen
+## 2. Que va en models
 
-Tipan los datos en todas las capas:
+Los archivos de modelos definen:
 
-| Tipo de modelo | Para qué |
+| Tipo | Para que |
 |---|---|
-| **Slice models** | Forma del estado global (`AuthState`, `ClientProfileState`). |
-| **Payload models** | Tipan `PayloadAction<T>` (lo que viaja entre actions/reducers). |
-| **Vista / Hook models** | Forma de `formValues`, props internas de hooks (`LoginFormValues`, `ExtraInformationValues`). |
+| Estado de slice | Forma del estado Redux (`AuthState`, `CartState`, etc.). |
+| Payloads | Tipos de actions, requests y responses. |
+| Form values | Datos tal como los maneja React Hook Form. |
+| View models | Datos ya adaptados para componentes. |
 
-Ejemplo (`client.models.ts`):
-
-```ts
-import { ClientType, DocumentType } from "@enums";
-
-export interface ExtraInformationValues {
-  firstName?: string;
-  lastName?: string;
-  companyName?: string;
-  contactName?: string;
-  phone: string;
-  documentType: DocumentType;
-  documentNumber: string;
-  clientType: ClientType;
-}
-
-export interface UpdateClientDataModelInput {
-  client_type: ClientType;
-  first_name: string | null;
-  last_name: string | null;
-  company_name: string | null;
-  contact_name: string | null;
-  phone: string;
-  document_type: DocumentType;
-  document_number: string;
-}
-```
+Mantener nombres frontend en camelCase cuando el tipo represente datos internos de UI. Mantener snake_case cuando el tipo represente payload exacto del backend.
 
 ---
 
-## 3. Mappers — qué hacen
+## 3. Que va en mappers
 
-Funciones puras que **transforman datos entre capas**. Dos trabajos típicos:
+Los mappers son funciones puras para:
 
-1. Adaptar estructura (anidados, defaults, normalizaciones).
-2. Convertir `camelCase ↔ snake_case`.
+1. Convertir `camelCase` <-> `snake_case`.
+2. Normalizar defaults.
+3. Armar `FormData`.
+4. Adaptar respuestas anidadas a modelos de vista.
 
-Ejemplo (`client.mappers.ts`):
+Convencion de nombres:
+- `xxxToApi` -> frontend a backend.
+- `xxxFromApi` -> backend a frontend.
+- `xxxToFormData` -> payload multipart.
+
+Ejemplo:
 
 ```ts
-import { ClientType, DocumentType } from "@enums";
-import { ExtraInformationValues, UpdateClientDataModelInput } from "./";
-
-export const updateClientDataToApi = (
-  data: ExtraInformationValues,
-): UpdateClientDataModelInput => ({
-  client_type: data.clientType as ClientType,
+export const updateClientDataToApi = (data: ExtraInformationValues) => ({
+  client_type: data.clientType,
   first_name: data.firstName ?? null,
   last_name: data.lastName ?? null,
-  company_name: data.companyName ?? null,
-  contact_name: data.contactName ?? null,
   phone: data.phone,
-  document_type: data.documentType as DocumentType,
-  document_number: data.documentNumber,
 });
 ```
 
-Convención de nombres:
-- `xxxToApi` → frontend → backend (camelCase → snake_case).
-- `xxxFromApi` → backend → frontend (snake_case → camelCase).
+---
+
+## 4. Modulos sin carpeta de models
+
+Hay dominios con API/hook/store pero sin carpeta propia en `core/models`:
+
+| Dominio | Estado actual |
+|---|---|
+| `supplier` | Tiene API y pantallas; sin `core/models/supplier`. |
+| `workshop` | Tiene API y pantallas; sin `core/models/workshop`. |
+| `supplie` | Tiene API/hook/store; sin `core/models/supplie`. |
+| `production` | Tiene API/hook/store; sin `core/models/production`. |
+| `management/user roles` | Tiene store/hook; usa modelos dispersos o inline. |
+
+Si se toca uno de estos dominios, crear modelos/mappers solo si reduce `any`, duplicacion o conversiones inline.
 
 ---
 
-## 4. Envío de archivos (FormData)
+## 5. FormData
 
-> **Importante**: cuando hay archivos, el "mapper" no devuelve JSON sino un `FormData`.
+Cuando hay archivos, el mapper debe construir `FormData`:
 
 ```ts
-export const uploadPhotoToApi = (file: File): FormData => {
+export const productToFormData = (data: ProductFormValues): FormData => {
   const formData = new FormData();
-  formData.append("file", file);
+  formData.append("name", data.name);
+  data.files.forEach((file) => formData.append("files", file));
   return formData;
 };
 ```
 
-Y en el hook se manda con `clientApi.patch(url, formData, getAuthConfig({ token }))`.
+El hook envia ese `FormData` con la instancia Axios correspondiente.
 
 ---
 
-## 5. Reglas rápidas
+## 6. Reglas rapidas
 
-- ✅ Frontend: **camelCase** en variables, props, state, formValues.
-- ✅ API/backend/DB: **snake_case** (columnas Mongo y payloads HTTP).
-- ✅ Toda traducción ocurre en un **mapper**. Nunca dispersa por el hook ni en la vista.
-- ✅ Tipos de enum (`ClientType`, `DocumentType`, …) viven en `core/enums/` y se importan desde `@enums`.
-- ❌ Nunca tipar como `any` en hooks (especialmente lo que vuelve de la API → tiparlo con un modelo).
+- Frontend interno: camelCase.
+- API/backend/DB: snake_case salvo excepciones ya existentes documentadas en [`DATA_MODEL.md`](DATA_MODEL.md).
+- La conversion vive en mappers, no repartida por vistas.
+- Evitar `any` en hooks cuando la respuesta sea modelable.
+- Antes de crear un modelo nuevo, revisar si ya existe en este archivo y en `core/models/index.ts`.
