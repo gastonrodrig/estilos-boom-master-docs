@@ -413,6 +413,27 @@ Virtual: `calculated_available = physical_stock - reserved_stock`.
 
 ---
 
+## Payment
+
+`modules/payment/schemas/payment.schema.ts` - coleccion `Payment`, timestamps `created_at` / `updated_at`.
+
+| Campo | Tipo | Restricciones / default |
+|---|---|---|
+| `order_number` | string | required, unique |
+| `id_client` | string | required |
+| `client_name` | string | required |
+| `amount_requested` | number | required, min `0` |
+| `yape_operation_number` | string | required |
+| `status` | enum `PaymentStatus` | required, default `PENDIENTE` |
+| `verified_at` | Date | - |
+| `rejected_at` | Date | - |
+
+Enum `PaymentStatus`: `PENDIENTE` | `VERIFICADO` | `RECHAZADO`.
+
+Nota de diseno: `order_number` y `client_name` son denormalizados (sin FK a `Order`) porque el modulo de ordenes de venta aun no existe. Se revisara cuando se construya ese modulo.
+
+---
+
 ## Relaciones principales
 
 ```text
@@ -431,6 +452,8 @@ InventoryTransfer mueve ProductVariant entre Warehouse
 
 Workshop -> ProductionOrder.quotes / id_winner_workshop
 ProductionOrder produce ProductVariant y consume supplies embebidos
+
+Payment almacena order_number y client_name denormalizados (modulo Order pendiente)
 ```
 
 ---
@@ -439,4 +462,4 @@ ProductionOrder produce ProductVariant y consume supplies embebidos
 
 - `Cart`, `Warehouse` y `WarehouseStock` usan `timestamps: true`, por lo que generan `createdAt`/`updatedAt` en camelCase; el resto usa `created_at`/`updated_at`.
 - `CartItem.productId`, `SupplierQuote.onModel`, `PurchaseOrder.onModel` y campos de `ProductionSupplyItem` mezclan camelCase dentro del backend.
-- `Payment` existe como carpeta vacia; no hay schemas ni modulo registrado.
+- `Payment.order_number` y `Payment.client_name` son denormalizados; cuando se construya el modulo de ordenes de venta se debe agregar FK y migrar.

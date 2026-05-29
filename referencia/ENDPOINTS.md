@@ -278,9 +278,21 @@ No expone endpoints HTTP. Procesa jobs BullMQ:
 
 ---
 
-## Payment - `modules/payment`
+## Pagos Yape - `modules/payment`
 
-Existe carpeta `modules/payment`, pero actualmente no contiene archivos ni esta registrada en `app.module.ts`.
+Base: `/payments`
+
+| Metodo | Ruta | Auth | Body / DTO | Resumen |
+|---|---|---|---|---|
+| POST | `/payments` | Bearer + Role CLIENT | `CreatePaymentDto` | Registra un nuevo pago Yape pendiente de verificacion. |
+| GET | `/payments/pending` | Bearer + Role ADMIN | - | Lista todos los pagos con estado `PENDIENTE`, ordenados por `created_at`. |
+| GET | `/payments/summary` | Bearer + Role ADMIN | - | Devuelve metricas: `pending`, `verified_today`, `rejected`, `total_verified_amount`. |
+| PATCH | `/payments/:id/confirm` | Bearer + Role ADMIN | - | Confirma el pago: valida que no haya otro `VERIFICADO` con el mismo numero de operacion, setea `VERIFICADO` + `verified_at`. |
+| PATCH | `/payments/:id/reject` | Bearer + Role ADMIN | - | Rechaza el pago: setea `RECHAZADO` + `rejected_at`. |
+
+Archivo: [`modules/payment/controllers/payment.controller.ts`](../../eb-back/src/modules/payment/controllers/payment.controller.ts)
+
+Nota: la validacion de formato (14 digitos numericos) y duplicados se hace en el frontend (`buildPaymentRows`). La validacion de duplicados en `VERIFICADO` se hace en el backend al confirmar.
 
 ---
 
@@ -303,8 +315,9 @@ Existe carpeta `modules/payment`, pero actualmente no contiene archivos ni esta 
 | pre-purchase-orders | 6 |
 | purchase-orders | 8 |
 | production-orders | 7 |
+| payments | 5 |
 
-**Total visible en controladores registrados / existentes: 83 endpoints HTTP.**
+**Total visible en controladores registrados / existentes: 88 endpoints HTTP.**
 
 ---
 

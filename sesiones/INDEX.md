@@ -27,6 +27,25 @@
 
 ## Entradas
 
+### 2026-05-28 · Verificación de Pagos Yape
+- **Tipo**: feat
+- **Alcance**: ambos
+- **Responsable**: IA
+- **Resumen**: Se implementó el módulo de verificación de pagos Yape completo (backend + frontend). Panel admin en `/admin/payments` con 4 stat cards, tabla de pagos pendientes con validación de formato (14 dígitos) y detección de duplicados client-side, y acciones inline de confirmar/rechazar.
+- **Archivos / módulos tocados**:
+  - `eb-back/src/modules/payment/` (schema, dto, service, controller, module — todo nuevo)
+  - `eb-back/src/app.module.ts` (PaymentModule registrado)
+  - `eb-front/src/core/models/payment/` (models, mappers, index)
+  - `eb-front/src/api/payment/` (payment-api, index)
+  - `eb-front/src/store/payment/` (slice, index)
+  - `eb-front/src/hooks/payment/` (use-payment-store, index)
+  - `eb-front/src/app/admin/payments/page.tsx`
+- **Decisiones clave**: `Payment` almacena `order_number` y `client_name` denormalizados porque el módulo de órdenes de venta aún no existe. Duplicados Yape detectados client-side; validación de VERIFICADO duplicado también en backend al confirmar.
+- **Pendiente / follow-up**: Cuando se construya el módulo de órdenes de venta, migrar `Payment.order_number` a FK real.
+- **Carpeta de soporte**: `sesiones/2026-05-28-feat-payment-verification/`
+
+---
+
 ### 2026-05-28 · Actualización completa de referencia viva
 - **Tipo**: docs
 - **Alcance**: docs
